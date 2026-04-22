@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard - RenewEase</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="dashboard.html" class="navbar-brand">🪪 RenewEase</a>
+    <div class="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="navbar-links" id="navLinks">
+      <span class="navbar-user" id="welcomeMsg"></span>
+      <a href="renewal-form.html">+ Apply Renewal</a>
+      <a href="#" onclick="logout()">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <p class="page-title">My Dashboard</p>
+
+    <!-- License Info -->
+    <div class="card">
+      <div class="card-title">🪪 License Information</div>
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="label">Full Name</div>
+          <div class="value" id="uName">—</div>
+        </div>
+        <div class="info-item">
+          <div class="label">Business Name</div>
+          <div class="value" id="uBusiness">—</div>
+        </div>
+        <div class="info-item">
+          <div class="label">License Number</div>
+          <div class="value" id="uLicense">—</div>
+        </div>
+        <div class="info-item">
+          <div class="label">Expiry Date</div>
+          <div class="value" id="uExpiry">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Applications -->
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <span>📁 My Renewal Applications</span>
+        <a href="renewal-form.html" class="btn btn-primary btn-sm">+ Apply Now</a>
+      </div>
+
+      <div id="renewalMsg"></div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Applied On</th>
+              <th>Payment</th>
+              <th>Status</th>
+              <th>Rejection Reason</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="renewalBody">
+
+            <tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:30px;">Loading your applications...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer>For any query contact - +91 4567891232 <br>
+    Drop email at - admin@gmail.com <br>
+    &copy; 2025 <span>RenewEase</span> — License Renewal System</footer>
+
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'login.html';
+
+    function toggleMenu() { document.getElementById('navLinks').classList.toggle('open'); }
+
+    document.getElementById('welcomeMsg').textContent = 'Hi, ' + (localStorage.getItem('name') || '');
+
+// This function does EVERYTHING:
+
+// Fetch user data
+// Show license info
+// Show renewal applications
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch('https://renewease-backend.onrender.com/api/dashboard', {
+          headers: { 'Authorization': token }
+        });
+        const data = await res.json();
+        if (!res.ok) { window.location.href = 'login.html'; return; }
+
+        const u = data.user;
+        document.getElementById('uName').textContent = u.name;
+        document.getElementById('uBusiness').textContent = u.businessName;
+        document.getElementById('uLicense').textContent = u.licenseNumber;
+        document.getElementById('uExpiry').textContent = new Date(u.expiryDate).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+
+        const tbody = document.getElementById('renewalBody');
+
+        const renewals = data.renewals; // key -> renewals -> it is an array present in data object
+        
+        //     "renewals": [
+        // {
+        //   "_id": "1",
+        //   "appliedDate": "2025-04-01",
+        //   "paymentStatus": "pending",
+        //   "renewalStatus": "pending"
+        // },
+
+        if (renewals.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="5" style="text-align:center; padding:40px; color:#94a3b8;">
+                No applications yet. <a href="renewal-form.html" style="color:var(--primary); font-weight:600;">Apply for renewal →</a>
+              </td>
+            </tr>`;
+          return;
+        }
+
+        tbody.innerHTML = '';
+        // Loop Through Each Renewal
+        renewals.forEach(r => {
+          const date = new Date(r.appliedDate).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+
+          let actionBtn = '<span style="color:#94a3b8; font-size:13px;">—</span>';
+
+          // if payment and renewal is pending than show ₹500 button
+          if (r.paymentStatus === 'pending' && r.renewalStatus === 'pending') {
+            actionBtn = `<button class="btn btn-primary btn-sm" onclick="payNow('${r._id}')">💳 Pay ₹500</button>`;
+          } 
+          //payment done show receipt
+          else if (r.paymentStatus === 'success') {
+            actionBtn = `<button class="btn btn-success btn-sm" onclick="downloadReceipt('${r._id}', '${date}')">⬇ Receipt</button>`;
+          }
+
+          //storing reason of rejection if present
+          const reasonCell = (r.renewalStatus === 'rejected' && r.rejectionReason)
+          ? `<div class="rejection-reason">⚠️ ${r.rejectionReason}</div>`
+          : '<span style="color:#94a3b8;">—</span>';
+          
+          //if rejected print rejected with reason
+          tbody.innerHTML += `
+            <tr>
+              <td>${date}</td>
+              <td><span class="badge ${r.paymentStatus === 'success' ? 'badge-success' : 'badge-pending'}">${r.paymentStatus}</span></td>
+              <td><span class="badge badge-${r.renewalStatus}">${r.renewalStatus}</span></td>
+              <td>${reasonCell}</td>
+              <td>${actionBtn}</td>
+            </tr>`;
+        });
+
+      } catch (err) {
+        document.getElementById('renewalBody').innerHTML =
+          '<tr><td colspan="5" style="color:red; padding:20px; text-align:center;">Could not load data. Is the server running?</td></tr>';
+      }
+    }
+
+
+    //backend part -> This is the payment engine ⚙️
+    //used for razorpay..................
+    async function payNow(renewalId) {
+      try {
+        const res = await fetch('https://renewease-backend.onrender.com/api/payment/create-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': token },
+          body: JSON.stringify({ renewalId })
+        });
+        const orderData = await res.json();
+
+        const options = {
+          key: orderData.keyId,
+          amount: orderData.amount,
+          currency: orderData.currency,
+          name: 'RenewEase',
+          description: 'License Renewal Fee',
+          
+          order_id: orderData.orderId,
+          handler: async function (response) {
+            const vRes = await fetch('https://renewease-backend.onrender.com/api/payment/verify-payment', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': token },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                renewalId
+              })
+            });
+            const vData = await vRes.json();
+            if (vRes.ok) { alert('✅ Payment successful!'); loadDashboard(); }
+            else { alert('Payment verification failed: ' + vData.message); }
+          },
+          theme: { color: '#2563eb' }
+        };
+        new Razorpay(options).open();
+      } catch (err) {
+        alert('Payment error. Please try again.');
+      }
+    }
+
+    function downloadReceipt(renewalId, date) {
+      const content = `
+====================================
+          RENEWEASE
+      License Renewal Receipt
+====================================
+Name         : ${document.getElementById('uName').textContent}
+Business     : ${document.getElementById('uBusiness').textContent}
+License No.  : ${document.getElementById('uLicense').textContent}
+Amount Paid  : Rs. 500
+Date         : ${date}
+Payment      : SUCCESSFUL
+Renewal ID   : ${renewalId}
+====================================
+    Thank you for using RenewEase!
+      `;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([content], { type: 'text/plain' }));
+      a.download = 'receipt_' + renewalId + '.txt';
+      a.click();
+    }
+
+    function logout() { localStorage.clear(); window.location.href = 'login.html'; }
+
+    loadDashboard();
+  </script>
+
+</body>
+</html>

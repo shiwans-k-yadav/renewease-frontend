@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Apply for Renewal - RenewEase</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="dashboard.html" class="navbar-brand">🪪 RenewEase</a>
+    <div class="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="navbar-links" id="navLinks">
+      <a href="dashboard.html">← Dashboard</a>
+      <a href="#" onclick="logout()">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container-sm" style="max-width:580px;">
+    <p class="page-title">Apply for Renewal</p>
+
+    <div class="card">
+      <div class="card-title">📄 Renewal Application Form</div>
+
+      <div id="msg"></div>
+
+      <div class="alert alert-info">
+        📌 <strong>Note:</strong> After submitting, go to your dashboard and click <strong>Pay ₹500</strong> to complete the process.
+      </div>
+
+      <div class="form-group">
+        <label>Upload Supporting Document</label>
+        <input type="file" id="document" accept=".pdf,.jpg,.jpeg,.png" />
+        <div class="form-hint">Accepted formats: PDF, JPG, PNG — Max 5MB</div>
+      </div>
+
+      <div style="display:flex; gap:12px; margin-top:8px;">
+        <button class="btn btn-primary" onclick="submitRenewal()">Submit Application</button>
+        <a href="dashboard.html" class="btn btn-ghost">Cancel</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>For any query contact - +91 4567891232 <br>
+    Drop email at - admin@gmail.com <br>&copy; 2025 <span>RenewEase</span> — License Renewal System</footer>
+
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'login.html';
+
+    function toggleMenu() { document.getElementById('navLinks').classList.toggle('open'); }
+
+    async function submitRenewal() {
+      const docFile = document.getElementById('document').files[0];
+      const msgDiv = document.getElementById('msg');
+
+      if (!docFile) {
+        msgDiv.innerHTML = '<div class="alert alert-error">⚠️ Please upload a document before submitting.</div>';
+        return;
+      }
+
+      const formData = new FormData(); //creates an empty form-like data container.
+      //'document' is the field name the backend will receive.
+     // docFile is usually a File object selected from an <input type="file">.
+     
+      formData.append('document', docFile);
+
+      try {
+        const res = await fetch('https://renewease-backend.onrender.com/api/apply-renewal', {
+          method: 'POST',
+          headers: { 'Authorization': token },
+          body: formData
+        });
+        const data = await res.json();
+
+
+        if (res.ok) {
+          msgDiv.innerHTML = '<div class="alert alert-success">✅ Application submitted successfully! Redirecting to dashboard...</div>';
+          setTimeout(() => { window.location.href = 'dashboard.html'; }, 1500);
+        } else {
+          msgDiv.innerHTML = `<div class="alert alert-error">⚠️ ${data.message}</div>`;
+        }
+      } catch (err) {
+        msgDiv.innerHTML = '<div class="alert alert-error">⚠️ Server error. Please try again.</div>';
+      }
+    }
+
+    function logout() { localStorage.clear(); window.location.href = 'login.html'; }
+  </script>
+
+</body>
+</html>

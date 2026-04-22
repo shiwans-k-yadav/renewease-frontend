@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login - RenewEase</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">🪪 RenewEase</a>
+    <div class="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="navbar-links" id="navLinks">
+      <a href="index.html">Home</a>
+      <a href="register.html">Register</a>
+    </div>
+  </nav>
+
+  <div class="container-sm">
+    <div class="auth-header">
+      <h1>Welcome Back</h1>
+      <p>Login to your RenewEase account</p>
+    </div>
+
+    <div class="card">
+      <div id="msg"></div>
+
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="email" placeholder="you@example.com" />
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Enter your password" />
+      </div>
+
+      <button class="btn btn-primary btn-block" onclick="loginUser()">Login →</button>
+
+      <hr class="divider" />
+
+      <div class="auth-footer">
+        Don't have an account? <a href="register.html">Register here</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>For any query contact - +91 4567891232 <br>
+    Drop email at - admin@gmail.com <br>&copy; 2025 <span>RenewEase</span> — License Renewal System</footer>
+
+  <script>
+    function toggleMenu() { document.getElementById('navLinks').classList.toggle('open'); }
+
+    async function loginUser() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const msgDiv = document.getElementById('msg');
+      //validate password and email
+      if (!email || !password) {
+        msgDiv.innerHTML = '<div class="alert alert-error">⚠️ Please fill all fields.</div>';
+        return;
+      }
+      //fetch data from the database
+      try {
+        const res = await fetch('https://renewease-backend.onrender.com/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('role', data.role);
+          localStorage.setItem('name', data.name);
+          msgDiv.innerHTML = '<div class="alert alert-success">✅ Login successful! Redirecting...</div>';
+          setTimeout(() => {
+            window.location.href = data.role === 'admin' ? 'admin.html' : 'dashboard.html';
+          }, 800);
+        } else {
+          msgDiv.innerHTML = `<div class="alert alert-error">⚠️ ${data.message}</div>`;
+        }
+      } catch (err) {
+        msgDiv.innerHTML = '<div class="alert alert-error">⚠️ Cannot connect to server. Make sure backend is running.</div>';
+      }
+    }
+
+    // Allow pressing Enter to login ........... keypress is an event
+    document.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') loginUser();
+    });
+  </script>
+
+</body>
+</html>

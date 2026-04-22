@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register - RenewEase</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">🪪 RenewEase</a>
+    <div class="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="navbar-links" id="navLinks">
+      <a href="index.html">Home</a>
+      <a href="login.html">Login</a>
+    </div>
+  </nav>
+
+  <div class="container-sm" style="max-width:560px;">
+    <div class="auth-header">
+      <h1>Create Account</h1>
+      <p>Register to start your license renewal process</p>
+    </div>
+
+    <div class="card">
+      <div id="msg"></div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="name" placeholder="Your full name" />
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="email" placeholder="you@example.com" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Create a strong password" />
+      </div>
+
+      <div class="form-group">
+        <label>Business Name</label>
+        <input type="text" id="businessName" placeholder="Your registered business name" />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>License Number</label>
+          <input type="text" id="licenseNumber" placeholder="e.g. LIC-2024-0012" />
+        </div>
+        <div class="form-group">
+          <label>License Expiry Date</label>
+          <input type="date" id="expiryDate" />
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-block" onclick="registerUser()">Create Account →</button>
+
+      <hr class="divider" />
+
+      <div class="auth-footer">
+        Already have an account? <a href="login.html">Login here</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>For any query contact - +91 4567891232 <br>
+    Drop email at - admin@gmail.com <br>&copy; 2025 <span>RenewEase</span> — License Renewal System</footer>
+
+  <script>
+    function toggleMenu() { document.getElementById('navLinks').classList.toggle('open'); }
+
+    async function registerUser() {
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const businessName = document.getElementById('businessName').value.trim();
+      const licenseNumber = document.getElementById('licenseNumber').value.trim();
+      const expiryDate = document.getElementById('expiryDate').value;
+      const msgDiv = document.getElementById('msg');
+
+      if (!name || !email || !password || !businessName || !licenseNumber || !expiryDate) {
+        msgDiv.innerHTML = '<div class="alert alert-error">⚠️ Please fill all fields.</div>';
+        return;
+      }
+
+      try {
+        const res = await fetch('https://renewease-backend.onrender.com/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password, businessName, licenseNumber, expiryDate })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          msgDiv.innerHTML = '<div class="alert alert-success">✅ Registration successful! Redirecting to login...</div>';
+          setTimeout(() => { window.location.href = 'login.html'; }, 1500);
+        } else {
+          msgDiv.innerHTML = `<div class="alert alert-error">⚠️ ${data.message}</div>`;
+        }
+      } catch (err) {
+        msgDiv.innerHTML = '<div class="alert alert-error">⚠️ Cannot connect to server. Make sure backend is running.</div>';
+      }
+    }
+  </script>
+
+</body>
+</html>

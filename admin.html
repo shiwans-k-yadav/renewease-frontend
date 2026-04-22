@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Panel - RenewEase</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="admin.html" class="navbar-brand">🪪 RenewEase Admin</a>
+    <div class="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="navbar-links" id="navLinks">
+      <span class="navbar-user">Admin Panel</span>
+      <a href="#" onclick="logout()">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container-wide">
+    <p class="page-title">All Renewal Applications</p>
+
+    <div id="msg"></div>
+
+    <div class="card">
+      <div class="card-title">📋 Applications List</div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>User Name</th>
+              <th>Business</th>
+              <th>License No.</th>
+              <th>Applied On</th>
+              <th>Document</th>
+              <th>Payment</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="appBody">
+            <tr><td colspan="8" style="text-align:center; color:#94a3b8; padding:30px;">Loading applications...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reject Modal -->
+  <div class="modal-overlay" id="rejectModal">
+    <div class="modal-box">
+      <h3>❌ Reject Application</h3>
+      <p>Please enter a reason for rejection. The user will see this on their dashboard.</p>
+      <div class="form-group">
+        <label>Reason for Rejection</label>
+        <textarea id="rejectReason" placeholder="e.g. Document is unclear, License number mismatch, Incomplete information..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-danger" onclick="confirmReject()">Confirm Reject</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>For any query contact - +91 4567891232 <br>
+    Drop email at - admin@gmail.com <br>
+    &copy; 2025 <span>RenewEase</span> — License Renewal System
+  </footer>
+
+  <script>
+    // 1. Authentication Check (Gatekeeper of the Page)
+    //it is for backend to keep runing -> only admin can access that page
+
+    // localStorage = browser storage
+    //token check if the user admin is logged in or not that is authentication
+    const token = localStorage.getItem('token'); 
+    const role = localStorage.getItem('role');//username check i.e admin here
+    if (!token || role !== 'admin') window.location.href = 'login.html';
+//-------------------------------------------------------------------------------------------
+
+// Stores the ID of the application being rejected
+// Used later when confirming rejection    
+let currentRejectId = null;
+//-----------------------------------------------------------------------------------------
+
+    function toggleMenu() { document.getElementById('navLinks').classList.toggle('open'); }
+
+    async function loadApplications() {
+      try {
+        // Fetch data from database
+        const res = await fetch('https://renewease-backend.onrender.com/api/admin/applications', {
+          headers: { 'Authorization': token }
+        });
+        // Convert response to JSON
+        const data = await res.json();
+        // Get table body
+        const tbody = document.getElementById('appBody');
+
+        if (!res.ok) {
+          tbody.innerHTML = `<tr><td colspan="8" style="color:red; padding:20px; text-align:center;">${data.message}</td></tr>`;
+          return;
+        }
+
+        if (data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#94a3b8; padding:30px;">No applications found yet.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = '';
+        //for each app of data json.. traverse
+        data.forEach(app => {
+          const u = app.userId;
+          const date = new Date(app.appliedDate).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+          // to view -> Document Link  using conditional ?
+          const docCell = app.document
+            ? `<a class="doc-link" href="https://renewease-backend.onrender.com/uploads/${app.document}" target="_blank">📄 View</a>`
+            : `<span style="color:#94a3b8; font-size:13px;">No file</span>`;
+
+          let actionBtns = '<span style="color:#94a3b8; font-size:13px;">—</span>';
+          //when status is pending create two button approve,reject...
+          if (app.renewalStatus === 'pending') {
+            actionBtns = `
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-success btn-sm" onclick="approveApp('${app._id}')">✔ Approve</button>
+                <button class="btn btn-danger btn-sm" onclick="openRejectModal('${app._id}')">✘ Reject</button>
+              </div>`;
+          }
+
+          // Shows status: pending / approved / rejected
+          let statusCell = `<span class="badge badge-${app.renewalStatus}">${app.renewalStatus}</span>`;
+          //if rejected...
+          if (app.renewalStatus === 'rejected' && app.rejectionReason) {
+            statusCell += `<div class="rejection-reason">⚠️ ${app.rejectionReason}</div>`;
+          }
+
+          tbody.innerHTML += `
+            <tr>
+              <td><strong>${u ? u.name : 'N/A'}</strong><br><span style="font-size:12px; color:#94a3b8;">${u ? u.email : ''}</span></td>
+              <td>${u ? u.businessName : 'N/A'}</td>
+              <td style="font-family:monospace; font-size:13px;">${u ? u.licenseNumber : 'N/A'}</td>
+              <td>${date}</td>
+              <td>${docCell}</td>
+              <td><span class="badge ${app.paymentStatus === 'success' ? 'badge-success' : 'badge-pending'}">${app.paymentStatus}</span></td>
+              <td>${statusCell}</td>
+              <td>${actionBtns}</td>
+            </tr>`;
+        });
+
+      } catch (err) {
+        document.getElementById('appBody').innerHTML =
+          '<tr><td colspan="8" style="color:red; text-align:center; padding:20px;">Server error. Make sure backend is running.</td></tr>';
+      }
+    }
+    //  when approve is clicked fetch the data from db and refersh the page and show the status
+    async function approveApp(id) {
+      if (!confirm("Approve this renewal?\nThe user's license expiry will be extended by 1 year.")) return;
+
+      const res = await fetch(`https://renewease-backend.onrender.com/api/admin/approve/${id}`, {
+        method: 'PUT',
+        headers: { 'Authorization': token }
+      });
+      const data = await res.json();
+      const msgDiv = document.getElementById('msg');
+
+      if (res.ok) {
+        msgDiv.innerHTML = '<div class="alert alert-success">✅ Renewal approved. License expiry extended by 1 year.</div>';
+        loadApplications();
+      } else {
+        msgDiv.innerHTML = `<div class="alert alert-error">⚠️ ${data.message}</div>`;
+      }
+      setTimeout(() => { msgDiv.innerHTML = ''; }, 4000);
+    }
+
+    function openRejectModal(id) {
+      currentRejectId = id;
+      document.getElementById('rejectReason').value = '';
+      document.getElementById('rejectModal').classList.add('active');
+    }
+      //to cancel the confirmation
+    function closeModal() {
+      currentRejectId = null;
+      document.getElementById('rejectModal').classList.remove('active');
+    }
+
+    async function confirmReject() {
+      const reason = document.getElementById('rejectReason').value.trim();
+      if (!reason) { alert('Please enter a reason for rejection.'); return; }
+
+      const res = await fetch(`https://renewease-backend.onrender.com/api/admin/reject/${currentRejectId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': token },
+        body: JSON.stringify({ reason })
+      });
+
+      closeModal();
+      const data = await res.json();
+      const msgDiv = document.getElementById('msg');
+
+      if (res.ok) {
+        msgDiv.innerHTML = '<div class="alert alert-error">❌ Renewal rejected. User has been notified with the reason.</div>';
+        loadApplications();
+      } else {
+        msgDiv.innerHTML = `<div class="alert alert-error">⚠️ ${data.message}</div>`;
+      }
+      setTimeout(() => { msgDiv.innerHTML = ''; }, 4000);
+    }
+
+    document.getElementById('rejectModal').addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+
+    function logout() { localStorage.clear(); window.location.href = 'login.html'; }
+
+    loadApplications();
+  </script>
+
+</body>
+</html>

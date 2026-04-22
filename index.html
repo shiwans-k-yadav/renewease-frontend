@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RenewEase - License Renewal System</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">🪪 RenewEase</a>
+
+    <!-- The <nav> part creates the navbar with a brand name, a hamburger icon, and two links.
+The toggleMenu() JavaScript function adds/removes the open class on #navLinks when the hamburger is clicked.
+This is usually used in mobile view to show or hide the menu. -->
+
+    <div class="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="navbar-links" id="navLinks">
+      <a href="login.html">Login</a>
+      <a href="register.html">Register</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <h2>Business License Renewal<br>Made Simple</h2>
+    <p>Apply online, upload your documents, pay securely, and track your renewal status — all in one place.</p>
+    <div class="hero-btns">
+      <a href="register.html" class="btn-white">Get Started →</a>
+      <a href="login.html" class="btn-white-outline">Login to Dashboard</a>
+    </div>
+  </section>
+
+  <section class="features-section">
+    <h3>Why Use RenewEase?</h3>
+    <div class="features-grid">
+      <div class="feature-card">
+        <span class="icon">📋</span>
+        <h4>Apply Online</h4>
+        <p>Fill the renewal form and upload your documents from anywhere, anytime.</p>
+      </div>
+      <div class="feature-card">
+        <span class="icon">💳</span>
+        <h4>Pay Securely</h4>
+        <p>Pay the renewal fee online using Razorpay — India's most trusted payment gateway.</p>
+      </div>
+      <div class="feature-card">
+        <span class="icon">📊</span>
+        <h4>Track Status</h4>
+        <p>Know if your application is Pending, Approved, or Rejected in real time.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="steps-section">
+    <h3>How It Works</h3>
+    <div class="steps-grid">
+      <div class="step-item">
+        <div class="step-number">1</div>
+        <h4>Register</h4>
+        <p>Create your account with your license details</p>
+      </div>
+      <div class="step-item">
+        <div class="step-number">2</div>
+        <h4>Apply</h4>
+        <p>Fill the form and upload required documents</p>
+      </div>
+      <div class="step-item">
+        <div class="step-number">3</div>
+        <h4>Pay</h4>
+        <p>Pay the ₹500 renewal fee via Razorpay</p>
+      </div>
+      <div class="step-item">
+        <div class="step-number">4</div>
+        <h4>Done</h4>
+        <p>Admin reviews and approves your renewal</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>For any query contact - +91 4567891232 <br>
+    Drop email at - admin@gmail.com <br>
+    &copy; 2025 <span>RenewEase</span> — License Renewal System
+  </footer>
+
+  <script>
+    function toggleMenu() {
+      //for reponsive --> code for hamburger
+      // This line finds the element with id navLinks and adds/removes the open class on it.
+      document.getElementById('navLinks').classList.toggle('open');
+    }
+  </script>
+
+</body>
+</html>
